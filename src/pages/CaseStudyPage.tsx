@@ -119,6 +119,26 @@ function StructuredCaseStudy({
             <main id="main">
                 <CaseStudyHero project={project} />
 
+                {project.metrics && project.metrics.length > 0 && (
+                    <div className="mx-auto max-w-5xl px-4 pt-14 sm:px-6">
+                        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                            {project.metrics.map((metric) => (
+                                <div
+                                    key={metric.label}
+                                    className="rounded-2xl border border-black/[0.06] bg-white p-4 text-center dark:border-white/[0.07] dark:bg-zinc-900"
+                                >
+                                    <dd className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+                                        {metric.value}
+                                    </dd>
+                                    <dt className="mt-1 font-mono text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+                                        {metric.label}
+                                    </dt>
+                                </div>
+                            ))}
+                        </dl>
+                    </div>
+                )}
+
                 <div className="mx-auto max-w-3xl space-y-24 px-4 pt-20 sm:px-6 sm:pt-28">
                     {project.overview && (
                         <CaseStudySection label="Overview">

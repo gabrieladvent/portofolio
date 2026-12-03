@@ -151,6 +151,85 @@ export const skills: Skill[] = [
 
 export const projects: Project[] = [
   {
+    id: "monetra",
+    date: "2026-11",
+    role: "Full Stack",
+    title: "Monetra",
+    description:
+      "A personal financial operating system built on a real double-entry ledger — one business core behind a web control center, a REST API, Telegram, MCP, and an AI assistant.",
+    tagline:
+      "A personal finance platform where the numbers are trustworthy because a real double-entry ledger sits underneath everything.",
+    overview:
+      "Monetra is for people who juggle several accounts — banks, e-wallets, cash, savings — and want clarity and control rather than a feed of transactions. Underneath is a real double-entry accounting engine: balances are derived from immutable posted journal entries, money is stored as integer minor units, and corrections are reversals, never edits. That one core serves a premium web control center, a REST API, a Telegram bot, an MCP server, and an AI assistant — so no interface can drift from the rules.",
+    challenge:
+      "Most money apps treat each transaction as a standalone row, so transfers get miscounted as income or expense, “safe to spend” is a guess, and the figures quietly stop matching the bank. The real difficulty is doing finance correctly — trustworthy, auditable balances — while keeping the product approachable and keeping every interface in step.",
+    solution:
+      "A single ledger is the source of truth, and a strict Action layer is the only thing allowed to write to it — every controller, job, Telegram handler, MCP tool, and AI suggestion goes through the same rules. Safe-to-spend is computed honestly from holds, reservations, budgets, and upcoming obligations without double counting, and the AI assistant only ever proposes: a human approves before anything posts.",
+    features: [
+      {
+        title: "A real double-entry ledger",
+        detail:
+          "Balances derived from immutable posted journal entries, money as integer minor units, corrections as reversals — verified with a 377+-test suite and a real multi-process concurrency check.",
+      },
+      {
+        title: "Accounts & transactions",
+        detail:
+          "Bank, e-wallet, cash and savings accounts; income, expense and transfers recorded correctly, with payees, tags, and searchable, keyset-paginated history.",
+      },
+      {
+        title: "Budgets & honest safe-to-spend",
+        detail:
+          "Category budgets with rollover, and a safe-to-spend figure that accounts for holds, reservations, recurring rules and upcoming obligations without double counting.",
+      },
+      {
+        title: "Goals, allocation & planning",
+        detail:
+          "Savings goals and funds, reservations, allocation rules for incoming money, subscriptions, a cooling-off flow, and a calendar with forecast and what-if.",
+      },
+      {
+        title: "Accounting operations",
+        detail:
+          "Monthly closing and accounting periods, financial statements with CSV export, CSV bank import (staging → parsing → review → matching → posting), reconciliation, and tax tagging with an annual summary.",
+      },
+      {
+        title: "AI assistant that proposes",
+        detail:
+          "A financial health score, an alerts inbox, plain-language explanations, and category and spending suggestions — all proposals the user approves before they post, behind a provider gateway with usage and token limits.",
+      },
+    ],
+    stackGroups: [
+      { label: "Backend", items: ["Laravel 13", "PHP 8.5", "PostgreSQL", "Redis"] },
+      { label: "Frontend", items: ["Inertia.js", "React", "TypeScript", "Tailwind CSS", "shadcn/ui"] },
+      { label: "Quality & ops", items: ["Pest", "Larastan", "Pint", "GitHub Actions"] },
+    ],
+    gallery: [
+      { kind: "mock", variant: "dashboard", caption: "Home — safe-to-spend, accounts and the month at a glance" },
+      { kind: "mock", variant: "ledger", caption: "A posted transaction and its balanced double-entry journal" },
+      { kind: "mock", variant: "budgets", caption: "Category budgets with rollover and progress" },
+      { kind: "mock", variant: "ai-inbox", caption: "The assistant proposes; nothing posts until you approve" },
+    ],
+    metrics: [
+      { label: "Test suite", value: "377+ passing" },
+      { label: "Static analysis", value: "Larastan L7" },
+      { label: "Money", value: "Integer minor units" },
+      { label: "Interfaces", value: "Web · API · MCP · TG" },
+    ],
+    image:
+      "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=1200&h=800&fit=crop",
+    technologies: [
+      "Laravel",
+      "Inertia.js",
+      "React",
+      "TypeScript",
+      "PostgreSQL",
+      "Tailwind CSS",
+    ],
+    githubUrl: "https://github.com/gabrieladvent/monetra-project",
+    featured: true,
+    category: "web",
+  },
+
+  {
     id: "warung-agent",
     date: "2026-07",
     role: "Full Stack",
