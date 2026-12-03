@@ -104,6 +104,10 @@ function ScrollStage() {
     const rolled = useTransform(progress, [0, 0.14], [1, 0]);
     const clipPath = useMotionTemplate`inset(0% 0% calc((100% - ${BAR_HEIGHT}px) * ${rolled}) 0% round 14px)`;
 
+    // A soft emerald bloom behind the window, brightening as it unrolls and
+    // fading as the section hands over — the screen reads as switching on.
+    const glow = useTransform(progress, [0, 0.14, 0.9, 1], [0, 0.55, 0.55, 0.25]);
+
     // The title bar stays put and the body grows down out of it. An earlier cut
     // dropped the closed window by half its unbuilt body, to keep the bar in the
     // middle of the pinned screen — but that also delayed it by that much on the
@@ -119,7 +123,12 @@ function ScrollStage() {
     return (
         <div ref={ref} className="h-[440svh]">
             <div className="sticky top-0 flex h-svh items-center justify-center px-4 sm:px-6">
-                <motion.div style={{ scale }} className="w-full max-w-310">
+                <motion.span
+                    aria-hidden="true"
+                    style={{ opacity: glow }}
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-[60vh] w-[82vw] max-w-5xl -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-emerald-500/30 blur-[120px]"
+                />
+                <motion.div style={{ scale }} className="relative w-full max-w-310">
                     <motion.div style={{ clipPath }} className={windowChrome}>
                         <TitleBar active={active} />
                         <Body>

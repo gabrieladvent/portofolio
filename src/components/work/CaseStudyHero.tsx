@@ -22,6 +22,9 @@ const CATEGORY_LABELS: Record<Project["category"], string> = {
 export default function CaseStudyHero({ project }: { project: Project }) {
     const reduceMotion = useReducedMotion();
     const link = project.liveUrl ?? project.githubUrl;
+    // Prose projects carry no tagline; the one-line description reads the same
+    // way under the title, so every hero has a subtitle.
+    const subtitle = project.tagline ?? project.description;
 
     const scope = useGsapScroll<HTMLElement>(({ gsap, self }) => {
         const image = self.querySelector("[data-cover]");
@@ -86,12 +89,12 @@ export default function CaseStudyHero({ project }: { project: Project }) {
                     {project.title}
                 </motion.h1>
 
-                {project.tagline && (
+                {subtitle && (
                     <motion.p
                         variants={reduceMotion ? undefined : item}
                         className="mt-5 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg"
                     >
-                        {project.tagline}
+                        {subtitle}
                     </motion.p>
                 )}
 

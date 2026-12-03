@@ -28,16 +28,40 @@ function TimelineItem({ experience }: { experience: (typeof Experiences)[number]
     // its lettering unreadable, so those get cropped to the mark on their left.
     const [isWordmark, setIsWordmark] = useState(false);
     const showLogo = experience.logo && !logoBroken;
+    // The role still held now. Its node is filled and quietly pulses, so the eye
+    // lands on "where I am today" as the drawn line reaches the top of the rail.
+    const isCurrent = experience.endDate === "Present";
+    const reduceMotion = useReducedMotion();
 
     return (
         <motion.div variants={row} className="relative pb-9 pl-9 last:pb-0">
             {/* Node on the rail */}
-            <span
-                aria-hidden="true"
-                className="absolute left-[3px] top-1.5 z-10 h-3 w-3 rounded-full border-2 border-emerald-500 bg-white dark:bg-zinc-900"
-            />
+            {isCurrent ? (
+                <span aria-hidden="true" className="absolute left-[3px] top-1.5 z-10 h-3 w-3">
+                    {!reduceMotion && (
+                        <motion.span
+                            animate={{ scale: [1, 2.1], opacity: [0.5, 0] }}
+                            transition={{ duration: 1.9, repeat: Infinity, ease: "easeOut" }}
+                            className="absolute inset-0 rounded-full bg-emerald-500"
+                        />
+                    )}
+                    <span className="absolute inset-0 rounded-full border-2 border-emerald-500 bg-emerald-500" />
+                </span>
+            ) : (
+                <span
+                    aria-hidden="true"
+                    className="absolute left-[3px] top-1.5 z-10 h-3 w-3 rounded-full border-2 border-emerald-500 bg-white dark:bg-zinc-900"
+                />
+            )}
 
-            <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{experience.position}</h3>
+            <div className="flex items-center gap-2.5">
+                <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{experience.position}</h3>
+                {isCurrent && (
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+                        now
+                    </span>
+                )}
+            </div>
 
             <div className="mt-2 flex items-center gap-2.5 text-sm">
                 {showLogo ? (
