@@ -193,7 +193,11 @@ export default function HeroStage({ closer }: HeroStageProps) {
     return (
         <motion.section
             ref={ref}
-            initial={reduceMotion ? undefined : "hidden"}
+            // `false`, not `undefined`: under reduced motion the hero must render
+            // in its final state with no entrance. `initial={undefined}` would
+            // still animate on mount, so the staggered fade/slide (variants={line})
+            // would play — the one motion a reduced-motion visitor still saw.
+            initial={reduceMotion ? false : "hidden"}
             animate="show"
             variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }}
             /*
