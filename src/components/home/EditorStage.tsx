@@ -79,11 +79,10 @@ function Body({ children }: { children: ReactNode }) {
     // Tall on phones: a wide box at 350px across leaves under 200px of height,
     // and the stack alone needs fifteen lines down there.
     //
-    // 2:1 on desktop: wide enough for the column layout, tall enough that the
-    // near-full-width window fills the screen instead of reading as a strip.
-    // Width is capped (max-w below), so even at 2:1 the height stays within the
-    // pinned viewport on short laptops.
-    return <div className="relative aspect-3/5 sm:aspect-[2/1]">{children}</div>;
+    // 21:9 on desktop: still a wide, full-bleed window, but shorter than 2:1 so
+    // the content (a calendar seven rows tall, two short bar columns) fills it
+    // instead of floating in a tall void. Width is capped by max-w below.
+    return <div className="relative aspect-3/5 sm:aspect-[21/9]">{children}</div>;
 }
 
 /** The scrolling version: a tall section with a pinned window inside it. */

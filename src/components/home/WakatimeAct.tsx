@@ -50,17 +50,17 @@ function Bar({
     const scaleX = useTransform(progress, [start, start + 0.06], [0, filled]);
 
     return (
-        <li className="flex items-center gap-3">
-            <span className="w-20 shrink-0 truncate text-xs font-medium text-zinc-700 sm:w-24 dark:text-zinc-300">
+        <li className="flex items-center gap-3 xl:gap-4">
+            <span className="w-20 shrink-0 truncate text-xs font-medium text-zinc-700 sm:w-24 xl:w-32 xl:text-sm dark:text-zinc-300">
                 {name}
             </span>
-            <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/10">
+            <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-black/[0.06] xl:h-3 dark:bg-white/10">
                 <motion.span
                     style={{ scaleX: still ? filled : scaleX }}
                     className="block h-full w-full origin-left rounded-full bg-emerald-500"
                 />
             </span>
-            <span className="hidden w-24 shrink-0 whitespace-nowrap text-right font-mono text-[10px] tabular-nums text-zinc-400 sm:block dark:text-zinc-500">
+            <span className="hidden w-24 shrink-0 whitespace-nowrap text-right font-mono text-[10px] tabular-nums text-zinc-400 sm:block xl:w-28 xl:text-xs dark:text-zinc-500">
                 {text}
             </span>
         </li>
@@ -70,10 +70,10 @@ function Bar({
 function Column({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <div className="min-w-0">
-            <p className="mb-3 font-mono text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+            <p className="mb-3 font-mono text-[10px] uppercase tracking-widest text-zinc-400 xl:mb-5 xl:text-xs dark:text-zinc-500">
                 {title}
             </p>
-            <ul className="space-y-2.5">{children}</ul>
+            <ul className="space-y-2.5 xl:space-y-6">{children}</ul>
         </div>
     );
 }
@@ -83,10 +83,10 @@ function Stat({ label, value }: { label: string; value: string }) {
         // See GithubAct: equal-height grid rows keep the numbers on one line
         // even when a label above them wraps.
         <div className="flex h-full min-w-0 flex-col justify-between">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-400 xl:text-[11px] dark:text-zinc-500">
                 {label}
             </p>
-            <p className="mt-1 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            <p className="mt-1 truncate text-sm font-semibold text-zinc-900 xl:text-lg dark:text-zinc-100">
                 {value}
             </p>
         </div>
@@ -149,7 +149,7 @@ export default function WakatimeAct({ progress, from, to, still = false }: ActPr
                     caption={stats ? `${stats.allTimeTotal} all time` : undefined}
                 />
                 {weekly && (
-                    <p className="mt-3 font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
+                    <p className="mt-3 font-mono text-[10px] text-zinc-400 xl:text-xs dark:text-zinc-500">
                         {[
                             range(weekly.start, weekly.end),
                             `${weekly.languages?.length ?? 0} languages`,

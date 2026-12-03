@@ -1,11 +1,21 @@
 import { useEffect, useMemo } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { personalInfo, projects, type Project } from "../data/portfolio";
 import PageFooter from "../components/PageFooter";
 import CaseStudyHero from "../components/work/CaseStudyHero";
 import CaseStudySection from "../components/work/CaseStudySection";
 import { MockPanel } from "../components/work/mocks/MonetraMocks";
-import { byNewest } from "../utils/projectDate";
+import { byNewest, longStamp } from "../utils/projectDate";
+
+const EASE = [0.21, 0.47, 0.32, 0.98] as const;
+
+const CATEGORY_LABELS: Record<Project["category"], string> = {
+    web: "Web Development",
+    backend: "Backend & Data",
+    mobile: "Mobile",
+    other: "Other",
+};
 
 /**
  * Paragraphs in portfolio.ts are written one per source line, with the template
@@ -51,6 +61,107 @@ function NotFound() {
             </main>
             <PageFooter />
         </>
+    );
+}
+
+/**
+ * The project facts, as a sticky editorial sidebar beside the overview — the
+ * "contributed as / timeline / links" column the earlier detail page carried,
+ * kept here so every case study (documented or not) shares one shape. It slides
+ * in from the right, a different entrance from the prose it sits beside.
+ */
+function ProjectFacts({ project }: { project: Project }) {
+    const reduceMotion = useReducedMotion();
+    const link = project.liveUrl ?? project.githubUrl;
+
+    const facts = [
+        { label: "Contributed as", value: project.role ?? "Developer" },
+        { label: "Discipline", value: CATEGORY_LABELS[project.category] },
+        { label: "Timeline", value: longStamp(project.date) },
+    ];
+
+    return (
+        <motion.aside
+            initial={reduceMotion ? false : { opacity: 0, x: 28 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.6, ease: EASE }}
+            className="h-fit rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_18px_40px_-28px_rgba(0,0,0,0.35)] lg:sticky lg:top-24 dark:border-white/[0.07] dark:bg-zinc-900"
+        >
+            <dl className="space-y-5">
+                {facts.map((fact) => (
+                    <div key={fact.label}>
+                        <dt className="font-mono text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+                            {fact.label}
+                        </dt>
+                        <dd className="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                            {fact.value}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+
+            {project.metrics && project.metrics.length > 0 && (
+                <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-black/[0.06] pt-6 dark:border-white/[0.07]">
+                    {project.metrics.map((metric) => (
+                        <div key={metric.label}>
+                            <dd className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                                {metric.value}
+                            </dd>
+                            <dt className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+                                {metric.label}
+                            </dt>
+                        </div>
+                    ))}
+                </dl>
+            )}
+
+            {link && (
+                <a
+                    href={link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group mt-6 inline-flex items-center gap-2 border-t border-black/[0.06] pt-6 text-sm font-medium text-emerald-600 transition-colors hover:text-emerald-700 dark:border-white/[0.07] dark:text-emerald-400"
+                >
+                    {project.liveUrl ? "Visit the project" : "View the repository"}
+                    <ArrowUpRight
+                        className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        strokeWidth={2}
+                    />
+                </a>
+            )}
+        </motion.aside>
+    );
+}
+
+/**
+ * The body's one grayscale→colour image moment, for projects that carry no mock
+ * gallery. It wipes up into view behind a clip-path, then warms from grey to
+ * colour on hover — the editorial imagery the earlier design was known for,
+ * kept as the signature it was.
+ */
+function EditorialFigure({ project }: { project: Project }) {
+    const reduceMotion = useReducedMotion();
+    return (
+        <motion.figure
+            initial={reduceMotion ? false : { opacity: 0, clipPath: "inset(14% 0 0 0)" }}
+            whileInView={{ opacity: 1, clipPath: "inset(0% 0 0 0)" }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.9, ease: EASE }}
+            className="group relative overflow-hidden rounded-[28px] border border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_30px_60px_-34px_rgba(0,0,0,0.5)] dark:border-white/[0.08]"
+        >
+            <img
+                src={project.image}
+                alt={project.title}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[16/9] w-full object-cover grayscale transition-[filter,transform] duration-700 ease-out group-hover:scale-[1.03] md:group-hover:grayscale-0"
+            />
+            <figcaption className="pointer-events-none absolute bottom-0 left-0 right-0 flex items-end justify-between gap-4 bg-gradient-to-t from-black/70 to-transparent p-5 font-mono text-[11px] uppercase tracking-widest text-white/85">
+                <span>{project.title}</span>
+                <span className="hidden sm:inline">hover to colour</span>
+            </figcaption>
+        </motion.figure>
     );
 }
 
@@ -127,6 +238,7 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
     const next = ordered[index + 1];
     const link = project.liveUrl ?? project.githubUrl;
     const overview = overviewParagraphsOf(project);
+    const hasGallery = Boolean(project.gallery && project.gallery.length > 0);
     const stackGroups =
         project.stackGroups ?? [{ label: "Built with", items: project.technologies }];
 
@@ -135,148 +247,161 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
             <main id="main">
                 <CaseStudyHero project={project} />
 
-                {project.metrics && project.metrics.length > 0 && (
-                    <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
-                        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                            {project.metrics.map((metric) => (
-                                <div
-                                    key={metric.label}
-                                    className="rounded-2xl border border-black/[0.06] bg-white p-4 text-center dark:border-white/[0.07] dark:bg-zinc-900"
-                                >
-                                    <dd className="text-base font-bold text-zinc-900 dark:text-zinc-100">
-                                        {metric.value}
-                                    </dd>
-                                    <dt className="mt-1 font-mono text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
-                                        {metric.label}
-                                    </dt>
-                                </div>
-                            ))}
-                        </dl>
+                {/* Body: one max-w-7xl column so every block starts at the hero's
+                    left edge. The overview runs beside a sticky facts column —
+                    the editorial character the earlier detail page had. */}
+                <div className="mx-auto max-w-7xl px-4 pt-20 sm:px-6 sm:pt-28">
+                    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16">
+                        <CaseStudySection label="Overview">
+                            <div className="max-w-2xl space-y-6">
+                                {overview.map((paragraph, i) => (
+                                    <p
+                                        key={paragraph.slice(0, 40)}
+                                        className={
+                                            i === 0
+                                                ? "text-xl font-medium leading-relaxed text-zinc-900 dark:text-zinc-100"
+                                                : "leading-relaxed text-zinc-600 dark:text-zinc-300"
+                                        }
+                                    >
+                                        {paragraph}
+                                    </p>
+                                ))}
+                            </div>
+                        </CaseStudySection>
+
+                        <ProjectFacts project={project} />
                     </div>
-                )}
 
-                {/* Body: one max-w-7xl column so every text block starts at the
-                    hero's left edge, with a wide, comfortable measure. */}
-                <div className="mx-auto max-w-7xl space-y-24 px-4 pt-20 sm:space-y-28 sm:px-6 sm:pt-28">
-                    <CaseStudySection label="Overview">
-                        <div className="max-w-4xl space-y-6">
-                            {overview.map((paragraph, i) => (
-                                <p
-                                    key={paragraph.slice(0, 40)}
-                                    className={
-                                        i === 0
-                                            ? "text-xl font-medium leading-relaxed text-zinc-900 dark:text-zinc-100"
-                                            : "leading-relaxed text-zinc-600 dark:text-zinc-300"
-                                    }
-                                >
-                                    {paragraph}
-                                </p>
-                            ))}
+                    {/* The editorial image lives here only when there is no mock
+                        gallery below to carry the grayscale→colour treatment. */}
+                    {!hasGallery && (
+                        <div className="mt-20 sm:mt-28">
+                            <EditorialFigure project={project} />
                         </div>
-                    </CaseStudySection>
-
-                    {(project.challenge || project.solution) && (
-                        <CaseStudySection label="Challenge & Solution">
-                            <div className="grid max-w-5xl gap-10 sm:grid-cols-2">
-                                {project.challenge && (
-                                    <div>
-                                        <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-                                            The challenge
-                                        </h2>
-                                        <p className="mt-3 leading-relaxed text-zinc-600 dark:text-zinc-300">
-                                            {project.challenge}
-                                        </p>
-                                    </div>
-                                )}
-                                {project.solution && (
-                                    <div>
-                                        <h2 className="text-lg font-semibold text-emerald-700 dark:text-emerald-400">
-                                            The solution
-                                        </h2>
-                                        <p className="mt-3 leading-relaxed text-zinc-600 dark:text-zinc-300">
-                                            {project.solution}
-                                        </p>
-                                    </div>
-                                )}
-                            </div>
-                        </CaseStudySection>
                     )}
 
-                    {project.features && project.features.length > 0 && (
-                        <CaseStudySection label="Features">
-                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                {project.features.map((feature) => (
-                                    <div
-                                        key={feature.title}
-                                        className="group rounded-2xl border border-black/[0.06] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500/40 hover:shadow-[0_1px_2px_rgba(0,0,0,0.04),0_24px_48px_-28px_rgba(0,0,0,0.45)] dark:border-white/[0.07] dark:bg-zinc-900"
-                                    >
-                                        <h3 className="font-semibold text-zinc-900 transition-colors group-hover:text-emerald-600 dark:text-zinc-100 dark:group-hover:text-emerald-400">
-                                            {feature.title}
-                                        </h3>
-                                        <p className="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-                                            {feature.detail}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-                        </CaseStudySection>
-                    )}
-
-                    {project.gallery && project.gallery.length > 0 && (
-                        <CaseStudySection label="A look inside">
-                            <div className="-mt-2 mb-6 flex items-center justify-between gap-4">
-                                <p className="text-xs text-zinc-400 dark:text-zinc-500">
-                                    Representative interface mock-ups, not screenshots of the live app.
-                                </p>
-                                <span className="hidden shrink-0 items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-zinc-400 sm:flex dark:text-zinc-500">
-                                    drag to scroll
-                                    <ArrowRight className="h-3 w-3" strokeWidth={2} />
-                                </span>
-                            </div>
-                            {/* Horizontal rail: panels sit grayscale and warm to
-                                full colour on hover, one at a time, the way the
-                                earlier detail page handled its imagery. The strip
-                                bleeds to the page edge so there is always a next
-                                panel peeking in to invite the scroll. */}
-                            <div className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]">
-                                {project.gallery.map((panel, i) => (
-                                    <figure
-                                        key={`${panel.variant}-${i}`}
-                                        className="group w-[82%] shrink-0 snap-center sm:w-[58%] lg:w-[46%]"
-                                    >
-                                        <div className="grayscale transition-[filter,transform] duration-500 ease-out group-hover:grayscale-0 group-hover:scale-[1.01]">
-                                            <MockPanel variant={panel.variant} />
-                                        </div>
-                                        <figcaption className="mt-3 font-mono text-xs text-zinc-400 dark:text-zinc-500">
-                                            {panel.caption}
-                                        </figcaption>
-                                    </figure>
-                                ))}
-                            </div>
-                        </CaseStudySection>
-                    )}
-
-                    <CaseStudySection label="Technology">
-                        <div className="max-w-4xl space-y-6">
-                            {stackGroups.map((group) => (
-                                <div key={group.label}>
-                                    <h3 className="font-mono text-xs uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
-                                        {group.label}
-                                    </h3>
-                                    <ul className="mt-3 flex flex-wrap gap-2">
-                                        {group.items.map((item) => (
-                                            <li
-                                                key={item}
-                                                className="rounded-full border border-black/[0.08] px-3 py-1.5 font-mono text-xs text-zinc-600 dark:border-white/[0.1] dark:text-zinc-300"
-                                            >
-                                                {item}
-                                            </li>
-                                        ))}
-                                    </ul>
+                    <div className="mt-20 space-y-20 sm:mt-28 sm:space-y-28">
+                        {(project.challenge || project.solution) && (
+                            <CaseStudySection label="Challenge & Solution">
+                                <div className="grid max-w-5xl gap-10 sm:grid-cols-2">
+                                    {project.challenge && (
+                                        <motion.div
+                                            initial={{ opacity: 0, x: -24 }}
+                                            whileInView={{ opacity: 1, x: 0 }}
+                                            viewport={{ once: true, amount: 0.4 }}
+                                            transition={{ duration: 0.6, ease: EASE }}
+                                        >
+                                            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+                                                The challenge
+                                            </h2>
+                                            <p className="mt-3 leading-relaxed text-zinc-600 dark:text-zinc-300">
+                                                {project.challenge}
+                                            </p>
+                                        </motion.div>
+                                    )}
+                                    {project.solution && (
+                                        <motion.div
+                                            initial={{ opacity: 0, x: 24 }}
+                                            whileInView={{ opacity: 1, x: 0 }}
+                                            viewport={{ once: true, amount: 0.4 }}
+                                            transition={{ duration: 0.6, ease: EASE, delay: 0.08 }}
+                                        >
+                                            <h2 className="text-lg font-semibold text-emerald-700 dark:text-emerald-400">
+                                                The solution
+                                            </h2>
+                                            <p className="mt-3 leading-relaxed text-zinc-600 dark:text-zinc-300">
+                                                {project.solution}
+                                            </p>
+                                        </motion.div>
+                                    )}
                                 </div>
-                            ))}
-                        </div>
-                    </CaseStudySection>
+                            </CaseStudySection>
+                        )}
+
+                        {project.features && project.features.length > 0 && (
+                            <CaseStudySection label="Features">
+                                <motion.div
+                                    initial="hidden"
+                                    whileInView="show"
+                                    viewport={{ once: true, amount: 0.2 }}
+                                    variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08 } } }}
+                                    className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                                >
+                                    {project.features.map((feature) => (
+                                        <motion.div
+                                            key={feature.title}
+                                            variants={{
+                                                hidden: { opacity: 0, y: 24, scale: 0.98 },
+                                                show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.5, ease: EASE } },
+                                            }}
+                                            className="group rounded-2xl border border-black/[0.06] bg-white p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-emerald-500/40 hover:shadow-[0_1px_2px_rgba(0,0,0,0.04),0_24px_48px_-28px_rgba(0,0,0,0.45)] dark:border-white/[0.07] dark:bg-zinc-900"
+                                        >
+                                            <h3 className="font-semibold text-zinc-900 transition-colors group-hover:text-emerald-600 dark:text-zinc-100 dark:group-hover:text-emerald-400">
+                                                {feature.title}
+                                            </h3>
+                                            <p className="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+                                                {feature.detail}
+                                            </p>
+                                        </motion.div>
+                                    ))}
+                                </motion.div>
+                            </CaseStudySection>
+                        )}
+
+                        {hasGallery && (
+                            <CaseStudySection label="A look inside">
+                                <div className="-mt-2 mb-6 flex items-center justify-between gap-4">
+                                    <p className="text-xs text-zinc-400 dark:text-zinc-500">
+                                        Representative interface mock-ups, not screenshots of the live app.
+                                    </p>
+                                    <span className="hidden shrink-0 items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-zinc-400 sm:flex dark:text-zinc-500">
+                                        drag to scroll
+                                        <ArrowRight className="h-3 w-3" strokeWidth={2} />
+                                    </span>
+                                </div>
+                                {/* Horizontal rail: panels sit grayscale and warm to
+                                    full colour on hover, one at a time, the way the
+                                    earlier detail page handled its imagery. */}
+                                <div className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]">
+                                    {project.gallery!.map((panel, i) => (
+                                        <figure
+                                            key={`${panel.variant}-${i}`}
+                                            className="group w-[82%] shrink-0 snap-center sm:w-[58%] lg:w-[46%]"
+                                        >
+                                            <div className="grayscale transition-[filter,transform] duration-500 ease-out group-hover:grayscale-0 group-hover:scale-[1.01]">
+                                                <MockPanel variant={panel.variant} />
+                                            </div>
+                                            <figcaption className="mt-3 font-mono text-xs text-zinc-400 dark:text-zinc-500">
+                                                {panel.caption}
+                                            </figcaption>
+                                        </figure>
+                                    ))}
+                                </div>
+                            </CaseStudySection>
+                        )}
+
+                        <CaseStudySection label="Technology">
+                            <div className="max-w-4xl space-y-6">
+                                {stackGroups.map((group) => (
+                                    <div key={group.label}>
+                                        <h3 className="font-mono text-xs uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+                                            {group.label}
+                                        </h3>
+                                        <ul className="mt-3 flex flex-wrap gap-2">
+                                            {group.items.map((item) => (
+                                                <li
+                                                    key={item}
+                                                    className="rounded-full border border-black/[0.08] px-3 py-1.5 font-mono text-xs text-zinc-600 dark:border-white/[0.1] dark:text-zinc-300"
+                                                >
+                                                    {item}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </div>
+                        </CaseStudySection>
+                    </div>
                 </div>
 
                 {/* Final showcase / CTA */}
