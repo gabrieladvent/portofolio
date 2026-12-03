@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { motion } from "motion/react";
 import {
     Laptop,
@@ -14,6 +14,7 @@ import IdCard from "../components/about/IdCard";
 import PhotoDeck, { type DeckItem } from "../components/about/PhotoDeck";
 import GlobeCard from "../components/about/GlobeCard";
 import ScrollCard from "../components/about/ScrollCard";
+import ExperienceTimeline from "../components/about/ExperienceTimeline";
 import PageFooter from "../components/PageFooter";
 
 const ease = [0.21, 0.47, 0.32, 0.98] as const;
@@ -42,18 +43,6 @@ const expertise: { title: string; Icon: LucideIcon; categories: string[] }[] = [
     { title: "Tools & DevOps", Icon: Wrench, categories: ["tools"] },
 ];
 
-const months = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
-/** "2025-05" → "May 2025". "Present" passes through untouched. */
-function formatDate(value: string) {
-    const match = /^(\d{4})-(\d{2})$/.exec(value);
-    if (!match) return value;
-    return `${months[Number(match[2]) - 1]} ${match[1]}`;
-}
-
 /**
  * The Connect deck. Each item takes an optional `src` — drop a photo in
  * public/ and point at it (e.g. "/photos/jogja.jpg") to replace the placeholder.
@@ -75,73 +64,6 @@ const deck: DeckItem[] = [
 /** github.com/gabrieladvent → gabrieladvent */
 function handleOf(url: string) {
     return url.replace(/\/+$/, "").split("/").pop() ?? url;
-}
-
-function ExperienceItem({
-    experience,
-    last,
-}: {
-    experience: (typeof experiences)[number];
-    last: boolean;
-}) {
-    const [expanded, setExpanded] = useState(false);
-    // A missing or broken logo file falls back to the initial rather than the
-    // browser's broken-image glyph.
-    const [logoBroken, setLogoBroken] = useState(false);
-    // Wordmark logos are far wider than tall; shrinking one to a 20px row makes
-    // its lettering unreadable, so those get cropped to the mark on their left.
-    const [isWordmark, setIsWordmark] = useState(false);
-    const showLogo = experience.logo && !logoBroken;
-
-    return (
-        <div className={last ? "" : "pb-6 mb-6 border-b border-black/[0.06] dark:border-white/[0.07]"}>
-            <h3 className="text-zinc-900 dark:text-zinc-100 font-semibold">{experience.position}</h3>
-
-            <div className="mt-2 flex items-center gap-2.5 text-sm">
-                {showLogo ? (
-                    <img
-                        src={experience.logo}
-                        alt=""
-                        loading="lazy"
-                        onError={() => setLogoBroken(true)}
-                        onLoad={(event) => {
-                            const { naturalWidth, naturalHeight } = event.currentTarget;
-                            setIsWordmark(naturalWidth / naturalHeight > 1.8);
-                        }}
-                        className={`h-5 shrink-0 ${isWordmark
-                            ? "w-5 object-cover object-left"
-                            : "w-auto max-w-14 object-contain object-left"
-                            }`}
-                    />
-                ) : (
-                    <span className="w-5 h-5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-mono text-[10px] flex items-center justify-center shrink-0">
-                        {experience.company.charAt(0)}
-                    </span>
-                )}
-                <span className="text-zinc-700 dark:text-zinc-300 truncate">{experience.company}</span>
-            </div>
-
-            <div className="mt-1.5 font-mono text-xs text-zinc-400 dark:text-zinc-500 tabular-nums">
-                {formatDate(experience.startDate)} — {formatDate(experience.endDate)}
-            </div>
-
-            <p
-                className={`mt-3 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed ${expanded ? "" : "line-clamp-2"
-                    }`}
-            >
-                {experience.description}
-            </p>
-
-            <button
-                type="button"
-                onClick={() => setExpanded((open) => !open)}
-                aria-expanded={expanded}
-                className="mt-1.5 text-sm text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors"
-            >
-                {expanded ? "less" : "more"}
-            </button>
-        </div>
-    );
 }
 
 export default function AboutPage() {
@@ -292,22 +214,7 @@ export default function AboutPage() {
                                 </a>
                             </div>
 
-                            <motion.div
-                                initial="hidden"
-                                whileInView="show"
-                                viewport={{ once: true, amount: 0.2 }}
-                                variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1 } } }}
-                                className="mt-6"
-                            >
-                                {experiences.map((experience, index) => (
-                                    <motion.div key={experience.id} variants={row}>
-                                        <ExperienceItem
-                                            experience={experience}
-                                            last={index === experiences.length - 1}
-                                        />
-                                    </motion.div>
-                                ))}
-                            </motion.div>
+                            <ExperienceTimeline experiences={experiences} />
                         </ScrollCard>
 
                         <GlobeCard />
