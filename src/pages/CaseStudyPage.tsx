@@ -1,8 +1,16 @@
 import { useEffect, useMemo } from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
-import { personalInfo, projects, type Project } from "../data/portfolio";
+import {
+    isStructured,
+    personalInfo,
+    projects,
+    type Project,
+} from "../data/portfolio";
 import PageFooter from "../components/PageFooter";
+import CaseStudyHero from "../components/work/CaseStudyHero";
+import CaseStudySection from "../components/work/CaseStudySection";
+import { MockPanel } from "../components/work/mocks/MonetraMocks";
 import { byNewest, longStamp } from "../utils/projectDate";
 
 const ease = [0.21, 0.47, 0.32, 0.98] as const;
@@ -52,20 +60,209 @@ function NotFound() {
     );
 }
 
-export default function CaseStudyPage({ slug }: { slug: string }) {
-    // Same ordering as the grid, so "next" on the page means "next" in the list.
-    const ordered = useMemo(() => projects.slice().sort(byNewest), []);
-    const index = ordered.findIndex((p) => p.id === slug);
-    const project = index === -1 ? undefined : ordered[index];
+/** Newer / Older neighbours, shared by both layouts. */
+function Neighbours({ previous, next }: { previous?: Project; next?: Project }) {
+    if (!previous && !next) return null;
+    return (
+        <nav className="mx-auto mt-24 grid max-w-7xl gap-4 px-4 sm:grid-cols-2 sm:px-6">
+            {previous ? (
+                <a
+                    href={`/work/${previous.id}`}
+                    className="group rounded-2xl border border-black/[0.06] bg-white p-5 transition-colors hover:border-emerald-500/40 dark:border-white/[0.07] dark:bg-zinc-900"
+                >
+                    <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+                        <ArrowLeft className="h-3 w-3" strokeWidth={2} />
+                        Newer
+                    </span>
+                    <span className="mt-2 block text-sm font-semibold text-zinc-900 transition-colors group-hover:text-emerald-600 dark:text-zinc-100 dark:group-hover:text-emerald-400">
+                        {previous.title}
+                    </span>
+                </a>
+            ) : (
+                <span />
+            )}
+            {next && (
+                <a
+                    href={`/work/${next.id}`}
+                    className="group rounded-2xl border border-black/[0.06] bg-white p-5 text-right transition-colors hover:border-emerald-500/40 dark:border-white/[0.07] dark:bg-zinc-900"
+                >
+                    <span className="flex items-center justify-end gap-1.5 font-mono text-[11px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+                        Older
+                        <ArrowRight className="h-3 w-3" strokeWidth={2} />
+                    </span>
+                    <span className="mt-2 block text-sm font-semibold text-zinc-900 transition-colors group-hover:text-emerald-600 dark:text-zinc-100 dark:group-hover:text-emerald-400">
+                        {next.title}
+                    </span>
+                </a>
+            )}
+        </nav>
+    );
+}
 
-    useEffect(() => {
-        if (project) document.title = `${project.title} — ${personalInfo.name}`;
-    }, [project]);
+/* ── Structured (cinematic) case study ──────────────────────────────────── */
 
-    if (!project) return <NotFound />;
+function StructuredCaseStudy({
+    project,
+    previous,
+    next,
+}: {
+    project: Project;
+    previous?: Project;
+    next?: Project;
+}) {
+    const link = project.liveUrl ?? project.githubUrl;
+    const stackGroups =
+        project.stackGroups ?? [{ label: "Built with", items: project.technologies }];
 
-    const previous = ordered[index - 1];
-    const next = ordered[index + 1];
+    return (
+        <>
+            <main id="main">
+                <CaseStudyHero project={project} />
+
+                <div className="mx-auto max-w-3xl space-y-24 px-4 pt-20 sm:px-6 sm:pt-28">
+                    {project.overview && (
+                        <CaseStudySection label="Overview">
+                            <p className="text-xl font-medium leading-relaxed text-zinc-900 dark:text-zinc-100">
+                                {project.overview}
+                            </p>
+                        </CaseStudySection>
+                    )}
+
+                    {(project.challenge || project.solution) && (
+                        <CaseStudySection label="Challenge & Solution">
+                            <div className="grid gap-10 sm:grid-cols-2">
+                                {project.challenge && (
+                                    <div>
+                                        <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+                                            The challenge
+                                        </h2>
+                                        <p className="mt-3 leading-relaxed text-zinc-600 dark:text-zinc-300">
+                                            {project.challenge}
+                                        </p>
+                                    </div>
+                                )}
+                                {project.solution && (
+                                    <div>
+                                        <h2 className="text-lg font-semibold text-emerald-700 dark:text-emerald-400">
+                                            The solution
+                                        </h2>
+                                        <p className="mt-3 leading-relaxed text-zinc-600 dark:text-zinc-300">
+                                            {project.solution}
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+                        </CaseStudySection>
+                    )}
+                </div>
+
+                {project.features && project.features.length > 0 && (
+                    <div className="mx-auto max-w-5xl px-4 pt-24 sm:px-6">
+                        <CaseStudySection label="Features">
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                {project.features.map((feature) => (
+                                    <div
+                                        key={feature.title}
+                                        className="group rounded-2xl border border-black/[0.06] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500/40 hover:shadow-[0_1px_2px_rgba(0,0,0,0.04),0_24px_48px_-28px_rgba(0,0,0,0.45)] dark:border-white/[0.07] dark:bg-zinc-900"
+                                    >
+                                        <h3 className="font-semibold text-zinc-900 transition-colors group-hover:text-emerald-600 dark:text-zinc-100 dark:group-hover:text-emerald-400">
+                                            {feature.title}
+                                        </h3>
+                                        <p className="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+                                            {feature.detail}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        </CaseStudySection>
+                    </div>
+                )}
+
+                <div className="mx-auto max-w-3xl px-4 pt-24 sm:px-6">
+                    <CaseStudySection label="Technology">
+                        <div className="space-y-6">
+                            {stackGroups.map((group) => (
+                                <div key={group.label}>
+                                    <h3 className="font-mono text-xs uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+                                        {group.label}
+                                    </h3>
+                                    <ul className="mt-3 flex flex-wrap gap-2">
+                                        {group.items.map((item) => (
+                                            <li
+                                                key={item}
+                                                className="rounded-full border border-black/[0.08] px-3 py-1.5 font-mono text-xs text-zinc-600 dark:border-white/[0.1] dark:text-zinc-300"
+                                            >
+                                                {item}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            ))}
+                        </div>
+                    </CaseStudySection>
+                </div>
+
+                {project.gallery && project.gallery.length > 0 && (
+                    <div className="mx-auto max-w-5xl px-4 pt-24 sm:px-6">
+                        <CaseStudySection label="A look inside">
+                            <p className="-mt-2 mb-6 text-xs text-zinc-400 dark:text-zinc-500">
+                                Representative interface mock-ups, not screenshots of the live app.
+                            </p>
+                            <div className="grid gap-6 sm:grid-cols-2">
+                                {project.gallery.map((panel, i) => (
+                                    <figure key={`${panel.variant}-${i}`} className="min-w-0">
+                                        <MockPanel variant={panel.variant} />
+                                        <figcaption className="mt-3 font-mono text-xs text-zinc-400 dark:text-zinc-500">
+                                            {panel.caption}
+                                        </figcaption>
+                                    </figure>
+                                ))}
+                            </div>
+                        </CaseStudySection>
+                    </div>
+                )}
+
+                {/* Final showcase / CTA */}
+                <div className="mx-auto mt-28 max-w-7xl px-4 sm:px-6">
+                    <CaseStudySection className="overflow-hidden rounded-[32px] border border-black/[0.06] bg-gradient-to-br from-emerald-500/10 via-transparent to-transparent px-6 py-16 text-center sm:py-24 dark:border-white/[0.08]">
+                        <h2 className="mx-auto max-w-2xl text-2xl font-bold leading-tight tracking-tight text-zinc-900 sm:text-3xl dark:text-zinc-100">
+                            {project.tagline ?? project.description}
+                        </h2>
+                        {link && (
+                            <a
+                                href={link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="group mt-8 inline-flex items-center gap-2 rounded-full bg-zinc-900 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-emerald-600 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-emerald-500 dark:hover:text-white"
+                            >
+                                {project.liveUrl ? "Visit the project" : "View the repository"}
+                                <ArrowUpRight
+                                    className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                                    strokeWidth={2}
+                                />
+                            </a>
+                        )}
+                    </CaseStudySection>
+                </div>
+
+                <Neighbours previous={previous} next={next} />
+            </main>
+            <PageFooter />
+        </>
+    );
+}
+
+/* ── Prose (fallback) case study — the original layout, kept intact ─────── */
+
+function ProseCaseStudy({
+    project,
+    previous,
+    next,
+}: {
+    project: Project;
+    previous?: Project;
+    next?: Project;
+}) {
     const link = project.liveUrl ?? project.githubUrl;
     const paragraphs = paragraphsOf(project);
 
@@ -93,9 +290,6 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
                     </p>
                 </motion.header>
 
-                {/* Cover bleeds past the layout, so it sits outside the wrapper.
-                    Colour arrives on hover — but only where a pointer exists, or
-                    phones would be stuck with a grey image forever. */}
                 <motion.figure
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -169,44 +363,32 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
                     </motion.aside>
                 </div>
 
-                {/* Neighbours in the same order as the grid */}
-                {(previous || next) && (
-                    <nav className="mx-auto mt-24 grid max-w-7xl gap-4 px-4 sm:grid-cols-2 sm:px-6">
-                        {previous ? (
-                            <a
-                                href={`/work/${previous.id}`}
-                                className="group rounded-2xl border border-black/[0.06] bg-white p-5 transition-colors hover:border-emerald-500/40 dark:border-white/[0.07] dark:bg-zinc-900"
-                            >
-                                <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
-                                    <ArrowLeft className="h-3 w-3" strokeWidth={2} />
-                                    Newer
-                                </span>
-                                <span className="mt-2 block text-sm font-semibold text-zinc-900 transition-colors group-hover:text-emerald-600 dark:text-zinc-100 dark:group-hover:text-emerald-400">
-                                    {previous.title}
-                                </span>
-                            </a>
-                        ) : (
-                            <span />
-                        )}
-                        {next && (
-                            <a
-                                href={`/work/${next.id}`}
-                                className="group rounded-2xl border border-black/[0.06] bg-white p-5 text-right transition-colors hover:border-emerald-500/40 dark:border-white/[0.07] dark:bg-zinc-900"
-                            >
-                                <span className="flex items-center justify-end gap-1.5 font-mono text-[11px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
-                                    Older
-                                    <ArrowRight className="h-3 w-3" strokeWidth={2} />
-                                </span>
-                                <span className="mt-2 block text-sm font-semibold text-zinc-900 transition-colors group-hover:text-emerald-600 dark:text-zinc-100 dark:group-hover:text-emerald-400">
-                                    {next.title}
-                                </span>
-                            </a>
-                        )}
-                    </nav>
-                )}
+                <Neighbours previous={previous} next={next} />
             </main>
 
             <PageFooter />
         </>
+    );
+}
+
+export default function CaseStudyPage({ slug }: { slug: string }) {
+    // Same ordering as the grid, so "next" on the page means "next" in the list.
+    const ordered = useMemo(() => projects.slice().sort(byNewest), []);
+    const index = ordered.findIndex((p) => p.id === slug);
+    const project = index === -1 ? undefined : ordered[index];
+
+    useEffect(() => {
+        if (project) document.title = `${project.title} — ${personalInfo.name}`;
+    }, [project]);
+
+    if (!project) return <NotFound />;
+
+    const previous = ordered[index - 1];
+    const next = ordered[index + 1];
+
+    return isStructured(project) ? (
+        <StructuredCaseStudy project={project} previous={previous} next={next} />
+    ) : (
+        <ProseCaseStudy project={project} previous={previous} next={next} />
     );
 }
