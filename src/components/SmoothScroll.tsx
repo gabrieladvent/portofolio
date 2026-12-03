@@ -1,6 +1,42 @@
-import { ReactLenis } from "lenis/react";
+import { ReactLenis, useLenis } from "lenis/react";
 import { useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { gsap, ScrollTrigger } from "../lib/gsap";
+
+/**
+ * Menyambungkan Lenis ke GSAP ScrollTrigger: ScrollTrigger harus diberi tahu
+ * setiap kali Lenis menggeser halaman, dan Lenis sebaiknya dikemudikan oleh
+ * ticker GSAP agar keduanya memakai satu loop frame yang sama (tanpa ini, pin
+ * dan scrub bisa tersendat atau meleset).
+ *
+ * Dipasang sebagai anak di dalam ReactLenis supaya `useLenis()` menemukan
+ * instance-nya. Komponen ini tidak pernah dirender saat reduced-motion karena
+ * cabang itu tidak merender ReactLenis sama sekali.
+ */
+function LenisGsapBridge() {
+  const lenis = useLenis();
+
+  useEffect(() => {
+    if (!lenis) return;
+
+    const onScroll = () => ScrollTrigger.update();
+    lenis.on("scroll", onScroll);
+
+    const onTick = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(onTick);
+    gsap.ticker.lagSmoothing(0);
+
+    ScrollTrigger.refresh();
+
+    return () => {
+      lenis.off("scroll", onScroll);
+      gsap.ticker.remove(onTick);
+      gsap.ticker.lagSmoothing(500, 33);
+    };
+  }, [lenis]);
+
+  return null;
+}
 
 /**
  * Smooth scroll wrapper, tinyPod-style (Lenis).
@@ -28,6 +64,7 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
         touchMultiplier: 1.5,
       }}
     >
+      <LenisGsapBridge />
       {children}
     </ReactLenis>
   );
