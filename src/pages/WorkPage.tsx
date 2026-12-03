@@ -68,10 +68,9 @@ function FilterGroup({
 
 /**
  * The work index as a composed showcase: a sequence of large cinematic panels
- * for the featured projects, then the full archive as a filterable gallery.
- * The two serve different readers — the panels are the highlight reel, the
- * archive is the complete, searchable record (featured projects appear in both,
- * as a real portfolio does).
+ * for the featured projects, then the rest of the work as a filterable archive.
+ * The two never overlap — a project is either in the highlight reel or in the
+ * archive below it, so the page never shows the same project twice.
  */
 export default function WorkPage() {
     const [years, setYears] = useState<string[]>([]);
@@ -86,17 +85,21 @@ export default function WorkPage() {
         [],
     );
 
-    // Options come from the data, so a filter can never advertise an empty set.
+    // Everything not in the highlight reel. The archive and its filters are
+    // built from exactly this set, so the two sections are disjoint.
+    const archive = useMemo(() => projects.filter((p) => !p.featured), []);
+
+    // Options come from the archive, so a filter can never advertise an empty set.
     const yearOptions = useMemo(() => {
         const counts = new Map<string, number>();
-        for (const project of projects) {
+        for (const project of archive) {
             const year = yearOf(project.date);
             if (year) counts.set(year, (counts.get(year) ?? 0) + 1);
         }
         return [...counts.entries()]
             .sort((a, b) => b[0].localeCompare(a[0]))
             .map(([value, count]) => ({ value, label: value, count }));
-    }, []);
+    }, [archive]);
 
     const categoryOptions = useMemo(
         () =>
@@ -104,20 +107,20 @@ export default function WorkPage() {
                 .map((value) => ({
                     value,
                     label: CATEGORY_LABELS[value],
-                    count: projects.filter((p) => p.category === value).length,
+                    count: archive.filter((p) => p.category === value).length,
                 }))
                 .filter((option) => option.count > 0),
-        [],
+        [archive],
     );
 
     const visible = useMemo(
         () =>
-            projects
+            archive
                 .filter((p) => !years.length || years.includes(yearOf(p.date)))
                 .filter((p) => !categories.length || categories.includes(p.category))
                 .slice()
                 .sort(byNewest),
-        [years, categories],
+        [archive, years, categories],
     );
 
     const filtering = years.length > 0 || categories.length > 0;
@@ -150,9 +153,8 @@ export default function WorkPage() {
                             Things I&apos;ve designed, built, and shipped.
                         </h1>
                         <p className="mt-4 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-                            A few projects I keep coming back to, then the full archive —
-                            {" "}
-                            {projects.length} in all.
+                            {featured.length} projects I keep coming back to, then{" "}
+                            {archive.length} more in the archive below.
                         </p>
                     </motion.header>
 

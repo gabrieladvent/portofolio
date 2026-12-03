@@ -79,10 +79,11 @@ function Body({ children }: { children: ReactNode }) {
     // Tall on phones: a wide box at 350px across leaves under 200px of height,
     // and the stack alone needs fifteen lines down there.
     //
-    // Wider than 16/9 on desktop: the panels are laid out in columns, so the
-    // room they want is sideways. Letterboxing buys that width without the
-    // window growing taller and crowding the screen it is pinned to.
-    return <div className="relative aspect-3/5 sm:aspect-21/9">{children}</div>;
+    // 2:1 on desktop: wide enough for the column layout, tall enough that the
+    // near-full-width window fills the screen instead of reading as a strip.
+    // Width is capped (max-w below), so even at 2:1 the height stays within the
+    // pinned viewport on short laptops.
+    return <div className="relative aspect-3/5 sm:aspect-[2/1]">{children}</div>;
 }
 
 /** The scrolling version: a tall section with a pinned window inside it. */
@@ -126,9 +127,9 @@ function ScrollStage() {
                 <motion.span
                     aria-hidden="true"
                     style={{ opacity: glow }}
-                    className="pointer-events-none absolute left-1/2 top-1/2 h-[60vh] w-[82vw] max-w-5xl -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-emerald-500/30 blur-[120px]"
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-[64vh] w-[86vw] max-w-[1500px] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-emerald-500/30 blur-[120px]"
                 />
-                <motion.div style={{ scale }} className="relative w-full max-w-310">
+                <motion.div style={{ scale }} className="relative w-full max-w-[1800px]">
                     <motion.div style={{ clipPath }} className={windowChrome}>
                         <TitleBar active={active} />
                         <Body>
@@ -150,7 +151,7 @@ function ScrollStage() {
  */
 function StaticStage() {
     return (
-        <div className="mx-auto max-w-310 space-y-6 px-4 py-16 sm:px-6">
+        <div className="mx-auto max-w-[1800px] space-y-6 px-4 py-16 sm:px-6">
             {[
                 <GithubAct key="g" still {...ACTS.github} />,
                 <WakatimeAct key="w" still {...ACTS.wakatime} />,

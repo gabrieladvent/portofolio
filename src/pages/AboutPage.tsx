@@ -84,7 +84,7 @@ export default function AboutPage() {
                 */}
                 <h1 className="sr-only">About {personalInfo.name}</h1>
 
-                <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-4 items-start">
+                <div className="max-w-[1600px] mx-auto grid lg:grid-cols-2 gap-4 items-start">
                     {/* ── Left column ──────────────────────────────────── */}
                     <div className="flex flex-col gap-4 min-w-0">
                         <IdCard />

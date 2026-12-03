@@ -224,13 +224,29 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
 
                     {project.gallery && project.gallery.length > 0 && (
                         <CaseStudySection label="A look inside">
-                            <p className="-mt-2 mb-6 text-xs text-zinc-400 dark:text-zinc-500">
-                                Representative interface mock-ups, not screenshots of the live app.
-                            </p>
-                            <div className="grid gap-6 sm:grid-cols-2">
+                            <div className="-mt-2 mb-6 flex items-center justify-between gap-4">
+                                <p className="text-xs text-zinc-400 dark:text-zinc-500">
+                                    Representative interface mock-ups, not screenshots of the live app.
+                                </p>
+                                <span className="hidden shrink-0 items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-zinc-400 sm:flex dark:text-zinc-500">
+                                    drag to scroll
+                                    <ArrowRight className="h-3 w-3" strokeWidth={2} />
+                                </span>
+                            </div>
+                            {/* Horizontal rail: panels sit grayscale and warm to
+                                full colour on hover, one at a time, the way the
+                                earlier detail page handled its imagery. The strip
+                                bleeds to the page edge so there is always a next
+                                panel peeking in to invite the scroll. */}
+                            <div className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]">
                                 {project.gallery.map((panel, i) => (
-                                    <figure key={`${panel.variant}-${i}`} className="min-w-0">
-                                        <MockPanel variant={panel.variant} />
+                                    <figure
+                                        key={`${panel.variant}-${i}`}
+                                        className="group w-[82%] shrink-0 snap-center sm:w-[58%] lg:w-[46%]"
+                                    >
+                                        <div className="grayscale transition-[filter,transform] duration-500 ease-out group-hover:grayscale-0 group-hover:scale-[1.01]">
+                                            <MockPanel variant={panel.variant} />
+                                        </div>
                                         <figcaption className="mt-3 font-mono text-xs text-zinc-400 dark:text-zinc-500">
                                             {panel.caption}
                                         </figcaption>
