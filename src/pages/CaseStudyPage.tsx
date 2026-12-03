@@ -1,7 +1,13 @@
-import { useEffect, useMemo } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
-import { personalInfo, projects, type Project } from "../data/portfolio";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Expand, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useLenis } from "lenis/react";
+import {
+    personalInfo,
+    projects,
+    type GalleryImage,
+    type Project,
+} from "../data/portfolio";
 import PageFooter from "../components/PageFooter";
 import CaseStudyHero from "../components/work/CaseStudyHero";
 import CaseStudySection from "../components/work/CaseStudySection";
@@ -166,6 +172,77 @@ function EditorialFigure({ project }: { project: Project }) {
 }
 
 /**
+ * Full-screen viewer for a gallery image. Opens on click, dims the page behind
+ * it, and shows the picture in full colour at size. Lenis is paused while it is
+ * open — the same stop/start the nav drawer uses — so the backdrop doesn't
+ * scroll; Escape or a click outside closes it.
+ */
+function Lightbox({ item, onClose }: { item: GalleryImage | null; onClose: () => void }) {
+    const reduceMotion = useReducedMotion();
+    const lenis = useLenis();
+    const open = Boolean(item);
+
+    useEffect(() => {
+        if (!open) return;
+        lenis?.stop();
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape") onClose();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => {
+            window.removeEventListener("keydown", onKey);
+            lenis?.start();
+        };
+    }, [open, lenis, onClose]);
+
+    return (
+        <AnimatePresence>
+            {item && (
+                <motion.div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={item.alt ?? item.caption}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.25, ease: EASE }}
+                    onClick={onClose}
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm sm:p-8"
+                >
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close"
+                        className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 sm:right-6 sm:top-6"
+                    >
+                        <X className="h-5 w-5" strokeWidth={2} />
+                    </button>
+                    <motion.figure
+                        initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={reduceMotion ? undefined : { opacity: 0, scale: 0.98 }}
+                        transition={{ duration: 0.3, ease: EASE }}
+                        onClick={(event) => event.stopPropagation()}
+                        className="flex max-h-full max-w-5xl flex-col items-center gap-4"
+                    >
+                        <img
+                            src={item.src}
+                            alt={item.alt ?? item.caption}
+                            className="max-h-[80vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl"
+                        />
+                        {item.caption && (
+                            <figcaption className="text-center font-mono text-xs text-white/70">
+                                {item.caption}
+                            </figcaption>
+                        )}
+                    </motion.figure>
+                </motion.div>
+            )}
+        </AnimatePresence>
+    );
+}
+
+/**
  * Newer / Older neighbours as cinematic cards: the next project's cover sits
  * behind the label, grayscale and dim, and warms up on hover while the whole
  * card lifts. A reader leaving one case study is handed straight into the next.
@@ -227,6 +304,9 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
     const ordered = useMemo(() => projects.slice().sort(byNewest), []);
     const index = ordered.findIndex((p) => p.id === slug);
     const project = index === -1 ? undefined : ordered[index];
+
+    const [lightbox, setLightbox] = useState<GalleryImage | null>(null);
+    const closeLightbox = useCallback(() => setLightbox(null), []);
 
     useEffect(() => {
         if (project) document.title = `${project.title} — ${personalInfo.name}`;
@@ -351,8 +431,13 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
                         {hasGallery && (
                             <CaseStudySection label="A look inside">
                                 <div className="-mt-2 mb-6 flex items-center justify-between gap-4">
+                                    {/* The disclaimer only stands when the rail is actually
+                                        mock-ups; a gallery of real screenshots shouldn't
+                                        disavow itself. */}
                                     <p className="text-xs text-zinc-400 dark:text-zinc-500">
-                                        Representative interface mock-ups, not screenshots of the live app.
+                                        {project.gallery!.some((panel) => panel.kind === "mock")
+                                            ? "Representative interface mock-ups, not screenshots of the live app."
+                                            : "A look at the project itself."}
                                     </p>
                                     <span className="hidden shrink-0 items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-zinc-400 sm:flex dark:text-zinc-500">
                                         drag to scroll
@@ -365,11 +450,34 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
                                 <div className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]">
                                     {project.gallery!.map((panel, i) => (
                                         <figure
-                                            key={`${panel.variant}-${i}`}
+                                            key={`${panel.kind === "image" ? panel.src : panel.variant}-${i}`}
                                             className="group w-[82%] shrink-0 snap-center sm:w-[58%] lg:w-[46%]"
                                         >
                                             <div className="grayscale transition-[filter,transform] duration-500 ease-out group-hover:grayscale-0 group-hover:scale-[1.01]">
-                                                <MockPanel variant={panel.variant} />
+                                                {panel.kind === "image" ? (
+                                                    // A real screenshot shares the mock's frame and aspect
+                                                    // so the rail stays one size — never larger. Click to
+                                                    // open it full-size in the lightbox.
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setLightbox(panel)}
+                                                        aria-label={`View ${panel.caption} larger`}
+                                                        className="relative block w-full cursor-zoom-in"
+                                                    >
+                                                        <img
+                                                            src={panel.src}
+                                                            alt={panel.alt ?? panel.caption}
+                                                            loading="lazy"
+                                                            decoding="async"
+                                                            className="aspect-[16/10] w-full rounded-2xl border border-black/[0.06] object-cover shadow-[0_1px_2px_rgba(0,0,0,0.04),0_18px_40px_-28px_rgba(0,0,0,0.35)] dark:border-white/[0.08]"
+                                                        />
+                                                        <span className="pointer-events-none absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+                                                            <Expand className="h-4 w-4" strokeWidth={2} />
+                                                        </span>
+                                                    </button>
+                                                ) : (
+                                                    <MockPanel variant={panel.variant} />
+                                                )}
                                             </div>
                                             <figcaption className="mt-3 font-mono text-xs text-zinc-400 dark:text-zinc-500">
                                                 {panel.caption}
@@ -431,6 +539,8 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
             </main>
 
             <PageFooter />
+
+            <Lightbox item={lightbox} onClose={closeLightbox} />
         </>
     );
 }

@@ -1,14 +1,24 @@
-/**
- * A representative gallery panel for a structured case study. These are
- * stylized mock UIs drawn in the site's own design language — `variant` selects
- * which mock component renders (see components/work/mocks). They are never
- * presented as real product screenshots.
- */
+/** A hand-built interface mock, drawn in code — never a real screenshot. */
 export interface GalleryMock {
   kind: "mock";
   variant: string;
   caption: string;
 }
+
+/**
+ * A real image of the project — an actual screenshot or photo. Sized to sit in
+ * the same rail slot as a mock (not larger), and shown grayscale → colour on
+ * hover, the same editorial treatment. `src` is a real asset the project ships;
+ * there are no invented screenshots.
+ */
+export interface GalleryImage {
+  kind: "image";
+  src: string;
+  alt?: string;
+  caption: string;
+}
+
+export type GalleryItem = GalleryMock | GalleryImage;
 
 export interface Project {
   id: string;
@@ -23,34 +33,22 @@ export interface Project {
   category: "web" | "mobile" | "backend" | "other";
   date?: string;
   role?: string;
-
-  /**
-   * Optional structured case-study content. A project that fills these renders
-   * the cinematic case study; one that leaves them out falls back to the prose
-   * layout built from `longDescription`. Only fill them from real, shipped work
-   * — never fabricate features, metrics, or screenshots.
-   */
   tagline?: string;
   overview?: string;
   challenge?: string;
   solution?: string;
   features?: { title: string; detail: string }[];
   stackGroups?: { label: string; items: string[] }[];
-  gallery?: GalleryMock[];
+  gallery?: GalleryItem[];
   metrics?: { label: string; value: string }[];
 }
 
-/**
- * A project shows the cinematic case study only when it carries real structured
- * content; otherwise the detail page uses the prose fallback. Having a narrative
- * section (overview/challenge/solution) or a feature list is the signal.
- */
 export function isStructured(project: Project): boolean {
   return Boolean(
     project.overview ||
-      project.challenge ||
-      project.solution ||
-      (project.features && project.features.length > 0),
+    project.challenge ||
+    project.solution ||
+    (project.features && project.features.length > 0),
   );
 }
 
@@ -198,15 +196,46 @@ export const projects: Project[] = [
       },
     ],
     stackGroups: [
-      { label: "Backend", items: ["Laravel 13", "PHP 8.5", "PostgreSQL", "Redis"] },
-      { label: "Frontend", items: ["Inertia.js", "React", "TypeScript", "Tailwind CSS", "shadcn/ui"] },
-      { label: "Quality & ops", items: ["Pest", "Larastan", "Pint", "GitHub Actions"] },
+      {
+        label: "Backend",
+        items: ["Laravel 13", "PHP 8.5", "PostgreSQL", "Redis"],
+      },
+      {
+        label: "Frontend",
+        items: [
+          "Inertia.js",
+          "React",
+          "TypeScript",
+          "Tailwind CSS",
+          "shadcn/ui",
+        ],
+      },
+      {
+        label: "Quality & ops",
+        items: ["Pest", "Larastan", "Pint", "GitHub Actions"],
+      },
     ],
     gallery: [
-      { kind: "mock", variant: "dashboard", caption: "Home — safe-to-spend, accounts and the month at a glance" },
-      { kind: "mock", variant: "ledger", caption: "A posted transaction and its balanced double-entry journal" },
-      { kind: "mock", variant: "budgets", caption: "Category budgets with rollover and progress" },
-      { kind: "mock", variant: "ai-inbox", caption: "The assistant proposes; nothing posts until you approve" },
+      {
+        kind: "mock",
+        variant: "dashboard",
+        caption: "Home — safe-to-spend, accounts and the month at a glance",
+      },
+      {
+        kind: "mock",
+        variant: "ledger",
+        caption: "A posted transaction and its balanced double-entry journal",
+      },
+      {
+        kind: "mock",
+        variant: "budgets",
+        caption: "Category budgets with rollover and progress",
+      },
+      {
+        kind: "mock",
+        variant: "ai-inbox",
+        caption: "The assistant proposes; nothing posts until you approve",
+      },
     ],
     metrics: [
       { label: "Test suite", value: "377+ passing" },
@@ -282,6 +311,14 @@ export const projects: Project[] = [
       "TypeScript",
       "Tailwind CSS",
       "GitHub Actions",
+    ],
+    gallery: [
+      {
+        kind: "image",
+        src: "/img-project/wakatobi-diving/mobil-sport-pegunungan-berkabut.png",
+        alt: "Nusantara — Stay & Dive",
+        caption: "Nusantara — Stay & Dive",
+      },
     ],
     featured: true,
     category: "web",
@@ -650,4 +687,3 @@ export const experiences: Experience[] = [
     technologies: ["Laravel", "JavaScript", "Figma", "Bootstrap", "MySQL"],
   },
 ];
-
