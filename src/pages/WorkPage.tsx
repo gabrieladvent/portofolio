@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { personalInfo, projects, type Project } from "../data/portfolio";
 import FolderCard from "../components/work/FolderCard";
-import ScrollDeck from "../components/work/ScrollDeck";
+import FeaturedProject from "../components/work/FeaturedProject";
 import PageFooter from "../components/PageFooter";
-import { useMediaQuery } from "../hooks/useMediaQuery";
 import { byNewest, yearOf } from "../utils/projectDate";
+
+const EASE = [0.21, 0.47, 0.32, 0.98] as const;
 
 const CATEGORY_LABELS: Record<Project["category"], string> = {
     web: "Web Development",
@@ -66,10 +67,10 @@ function FilterGroup({
 }
 
 /**
- * The work index as a filing cabinet: filters on the left, every project as a
- * folder on the right. Filters within a group are OR'd and the two groups are
- * AND'd — picking 2025 and Mobile means "mobile things from 2025", which is
- * what a reader expects when they narrow twice.
+ * The work index as a composed showcase: a sequence of large cinematic panels
+ * for the featured projects, then the rest of the work as a filterable archive.
+ * The two never overlap — a project is either in the highlight reel or in the
+ * archive below it, so the page never shows the same project twice.
  */
 export default function WorkPage() {
     const [years, setYears] = useState<string[]>([]);
@@ -79,17 +80,26 @@ export default function WorkPage() {
         document.title = `Work — ${personalInfo.name}`;
     }, []);
 
-    // Options come from the data, so a filter can never advertise an empty set.
+    const featured = useMemo(
+        () => projects.filter((p) => p.featured).slice().sort(byNewest),
+        [],
+    );
+
+    // Everything not in the highlight reel. The archive and its filters are
+    // built from exactly this set, so the two sections are disjoint.
+    const archive = useMemo(() => projects.filter((p) => !p.featured), []);
+
+    // Options come from the archive, so a filter can never advertise an empty set.
     const yearOptions = useMemo(() => {
         const counts = new Map<string, number>();
-        for (const project of projects) {
+        for (const project of archive) {
             const year = yearOf(project.date);
             if (year) counts.set(year, (counts.get(year) ?? 0) + 1);
         }
         return [...counts.entries()]
             .sort((a, b) => b[0].localeCompare(a[0]))
             .map(([value, count]) => ({ value, label: value, count }));
-    }, []);
+    }, [archive]);
 
     const categoryOptions = useMemo(
         () =>
@@ -97,20 +107,20 @@ export default function WorkPage() {
                 .map((value) => ({
                     value,
                     label: CATEGORY_LABELS[value],
-                    count: projects.filter((p) => p.category === value).length,
+                    count: archive.filter((p) => p.category === value).length,
                 }))
                 .filter((option) => option.count > 0),
-        [],
+        [archive],
     );
 
     const visible = useMemo(
         () =>
-            projects
+            archive
                 .filter((p) => !years.length || years.includes(yearOf(p.date)))
                 .filter((p) => !categories.length || categories.includes(p.category))
                 .slice()
                 .sort(byNewest),
-        [years, categories],
+        [archive, years, categories],
     );
 
     const filtering = years.length > 0 || categories.length > 0;
@@ -125,115 +135,116 @@ export default function WorkPage() {
         setCategories([]);
     };
 
-    // The sideways shelf needs room for three rows and a pinned panel, so below
-    // the desktop breakpoint the folders simply stack and scroll down the page.
-    const wide = useMediaQuery("(min-width: 1024px)");
-    const deck = wide && visible.length > 0;
-
-    const header = (
-        <div className="mb-5 flex items-baseline justify-between gap-4 px-1">
-            <p className="font-mono text-xs tabular-nums text-zinc-400 dark:text-zinc-500">
-                {visible.length} {visible.length === 1 ? "project" : "projects"}
-            </p>
-        </div>
-    );
-
-    // AnimatePresence has to be the cards' direct parent for exit to run, so it
-    // travels with them into whichever container is in use.
-    const cards = (
-        <AnimatePresence mode="popLayout">
-            {visible.map((project, index) => (
-                <FolderCard key={project.id} project={project} index={index} compact={deck} />
-            ))}
-        </AnimatePresence>
-    );
-
     return (
         <>
-            {/* No top padding once the deck is in play: its pinned panel has to
-                start at document top, and carries the nav clearance itself. */}
-            <main id="main" className="px-4 pt-20 sm:px-6 sm:pt-24 lg:pt-0">
-                <div className="mx-auto grid max-w-7xl gap-4 lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start">
-                    {/* ── Filters ──────────────────────────────────────── */}
-                    <motion.aside
-                        initial={{ opacity: 0, y: 12 }}
+            <main id="main" className="px-4 pt-24 sm:px-6 sm:pt-28">
+                <div className="mx-auto max-w-7xl">
+                    {/* ── Masthead ─────────────────────────────────────── */}
+                    <motion.header
+                        initial={{ opacity: 0, y: 18 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.5, ease: [0.21, 0.47, 0.32, 0.98] }}
-                        className="min-w-0 rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_18px_40px_-28px_rgba(0,0,0,0.35)] lg:sticky lg:top-24 lg:mt-24 dark:border-white/[0.07] dark:bg-zinc-900"
+                        transition={{ duration: 0.6, ease: EASE }}
+                        className="max-w-2xl"
                     >
-                        {/* Ghost lettering — filled, not just stroked, so it stays
-                            visible if the browser drops -webkit-text-stroke. */}
-                        <h1 className="text-2xl font-bold tracking-tight text-zinc-200 dark:text-zinc-700">
-                            PROJECTS
+                        <p className="font-mono text-xs uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                            Selected work
+                        </p>
+                        <h1 className="mt-4 text-4xl font-bold leading-[1.05] tracking-tight text-zinc-900 sm:text-5xl dark:text-zinc-100">
+                            Things I&apos;ve designed, built, and shipped.
                         </h1>
+                        <p className="mt-4 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+                            {featured.length} projects I keep coming back to, then{" "}
+                            {archive.length} more in the archive below.
+                        </p>
+                    </motion.header>
 
-                        <div className="mt-6 flex items-center justify-between gap-3">
-                            <h2 className="font-mono text-xs uppercase tracking-widest text-zinc-900 dark:text-zinc-100">
-                                Filters
-                            </h2>
-                            {filtering && (
-                                <button
-                                    type="button"
-                                    onClick={clear}
-                                    className="font-mono text-[11px] text-emerald-600 transition-colors hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
-                                >
-                                    clear
-                                </button>
-                            )}
-                        </div>
+                    {/* ── Featured panels ──────────────────────────────── */}
+                    <section className="mt-16 flex flex-col gap-20 sm:mt-24 sm:gap-28">
+                        {featured.map((project, index) => (
+                            <FeaturedProject key={project.id} project={project} index={index} />
+                        ))}
+                    </section>
 
-                        {/* Side by side on phones, where a stacked panel would
-                            push the whole grid below the fold. */}
-                        <div className="mt-5 grid grid-cols-2 gap-6 lg:grid-cols-1">
-                            <FilterGroup
-                                title="Year"
-                                options={yearOptions}
-                                active={years}
-                                onToggle={toggle(setYears)}
-                            />
-                            <FilterGroup
-                                title="Category"
-                                options={categoryOptions}
-                                active={categories}
-                                onToggle={toggle(setCategories)}
-                            />
-                        </div>
-                    </motion.aside>
+                    {/* ── Archive ──────────────────────────────────────── */}
+                    <section className="mt-28 border-t border-black/[0.08] pt-14 sm:mt-36 dark:border-white/[0.08]">
+                        <div className="grid gap-8 lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start">
+                            <motion.aside
+                                initial={{ opacity: 0, y: 12 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true, amount: 0.3 }}
+                                transition={{ duration: 0.5, ease: EASE }}
+                                className="min-w-0 rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_18px_40px_-28px_rgba(0,0,0,0.35)] lg:sticky lg:top-24 dark:border-white/[0.07] dark:bg-zinc-900"
+                            >
+                                <h2 className="text-2xl font-bold tracking-tight text-zinc-200 dark:text-zinc-700">
+                                    ARCHIVE
+                                </h2>
 
-                    {/* ── Shelf ────────────────────────────────────────── */}
-                    {deck ? (
-                        <ScrollDeck header={header} count={visible.length}>
-                            {cards}
-                        </ScrollDeck>
-                    ) : (
-                        <motion.section
-                            initial={{ opacity: 0, y: 12 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.5, delay: 0.05, ease: [0.21, 0.47, 0.32, 0.98] }}
-                            className="min-w-0 rounded-3xl border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_18px_40px_-28px_rgba(0,0,0,0.35)] sm:p-6 lg:mt-24 dark:border-white/[0.07] dark:bg-zinc-900"
-                        >
-                            {header}
-
-                            {visible.length === 0 ? (
-                                <div className="rounded-2xl border border-dashed border-black/[0.12] px-6 py-16 text-center dark:border-white/10">
-                                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                                        Nothing filed under that combination.
-                                    </p>
-                                    <button
-                                        type="button"
-                                        onClick={clear}
-                                        className="mt-3 text-sm font-medium text-emerald-600 transition-colors hover:text-emerald-700 dark:text-emerald-400"
-                                    >
-                                        Show everything
-                                    </button>
+                                <div className="mt-6 flex items-center justify-between gap-3">
+                                    <span className="font-mono text-xs uppercase tracking-widest text-zinc-900 dark:text-zinc-100">
+                                        Filters
+                                    </span>
+                                    {filtering && (
+                                        <button
+                                            type="button"
+                                            onClick={clear}
+                                            className="font-mono text-[11px] text-emerald-600 transition-colors hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
+                                        >
+                                            clear
+                                        </button>
+                                    )}
                                 </div>
-                            ) : (
-                                <motion.div layout className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    {cards}
-                                </motion.div>
-                            )}
-                        </motion.section>
-                    )}
+
+                                <div className="mt-5 grid grid-cols-2 gap-6 lg:grid-cols-1">
+                                    <FilterGroup
+                                        title="Year"
+                                        options={yearOptions}
+                                        active={years}
+                                        onToggle={toggle(setYears)}
+                                    />
+                                    <FilterGroup
+                                        title="Category"
+                                        options={categoryOptions}
+                                        active={categories}
+                                        onToggle={toggle(setCategories)}
+                                    />
+                                </div>
+                            </motion.aside>
+
+                            <div className="min-w-0">
+                                <div className="mb-5 flex items-baseline justify-between gap-4 px-1">
+                                    <p className="font-mono text-xs tabular-nums text-zinc-400 dark:text-zinc-500">
+                                        {visible.length} {visible.length === 1 ? "project" : "projects"}
+                                    </p>
+                                </div>
+
+                                {visible.length === 0 ? (
+                                    <div className="rounded-2xl border border-dashed border-black/[0.12] px-6 py-16 text-center dark:border-white/10">
+                                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                                            Nothing filed under that combination.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={clear}
+                                            className="mt-3 text-sm font-medium text-emerald-600 transition-colors hover:text-emerald-700 dark:text-emerald-400"
+                                        >
+                                            Show everything
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <motion.div
+                                        layout
+                                        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                                    >
+                                        <AnimatePresence mode="popLayout">
+                                            {visible.map((project, index) => (
+                                                <FolderCard key={project.id} project={project} index={index} />
+                                            ))}
+                                        </AnimatePresence>
+                                    </motion.div>
+                                )}
+                            </div>
+                        </div>
+                    </section>
                 </div>
             </main>
 

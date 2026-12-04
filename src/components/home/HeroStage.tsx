@@ -19,6 +19,57 @@ const line = {
 };
 
 /**
+ * The headline, revealed one word at a time. Each word rides up out of a
+ * clipping mask, so the line assembles itself rather than fading in as a sheet
+ * — the one cinematic lift the otherwise-finished hero was missing.
+ *
+ * Copy lives here as structured tokens so the emerald phrase and the trailing
+ * period keep their exact styling; `emphasis` colours a word, `space` controls
+ * the gap that follows it (the period hugs "promises").
+ */
+const HEADLINE: { word: string; emphasis?: boolean; space?: boolean }[] = [
+    { word: "Building", space: true },
+    { word: "systems", space: true },
+    { word: "that", space: true },
+    { word: "keep", emphasis: true, space: true },
+    { word: "their", emphasis: true, space: true },
+    { word: "promises", emphasis: true },
+    { word: "." },
+];
+
+const wordContainer = {
+    hidden: {},
+    show: { transition: { staggerChildren: 0.06, delayChildren: 0.04 } },
+};
+const wordRise = {
+    hidden: { y: "115%" },
+    show: { y: 0, transition: { duration: 0.6, ease } },
+};
+
+function HeadlineReveal({ reduceMotion }: { reduceMotion: boolean }) {
+    return (
+        <motion.span variants={reduceMotion ? undefined : wordContainer}>
+            {HEADLINE.map(({ word, emphasis, space }, index) => (
+                <span key={index}>
+                    {/* pb/-mb pair: the mask clips to the padding box, so the
+                        extra bottom padding keeps a descender like the 'p' in
+                        "promises" from being shaved as the word rises. */}
+                    <span className="inline-block overflow-hidden pb-[0.12em] -mb-[0.12em] align-bottom">
+                        <motion.span
+                            variants={reduceMotion ? undefined : wordRise}
+                            className={`inline-block ${emphasis ? "text-emerald-600 dark:text-emerald-400" : ""}`}
+                        >
+                            {word}
+                        </motion.span>
+                    </span>
+                    {space ? " " : ""}
+                </span>
+            ))}
+        </motion.span>
+    );
+}
+
+/**
  * How many numbers the gutter prints. Enough to run past the copy at any
  * viewport, and cheap: they are static text, not a measurement of anything.
  */
@@ -142,7 +193,11 @@ export default function HeroStage({ closer }: HeroStageProps) {
     return (
         <motion.section
             ref={ref}
-            initial={reduceMotion ? undefined : "hidden"}
+            // `false`, not `undefined`: under reduced motion the hero must render
+            // in its final state with no entrance. `initial={undefined}` would
+            // still animate on mount, so the staggered fade/slide (variants={line})
+            // would play — the one motion a reduced-motion visitor still saw.
+            initial={reduceMotion ? false : "hidden"}
             animate="show"
             variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }}
             /*
@@ -171,11 +226,7 @@ export default function HeroStage({ closer }: HeroStageProps) {
                     style={{ y: still(headingY) }}
                     className="mt-4 text-3xl font-bold leading-[1.15] tracking-tight text-zinc-900 sm:text-5xl dark:text-zinc-100"
                 >
-                    Building systems that{" "}
-                    <span className="text-emerald-600 dark:text-emerald-400">
-                        keep their promises
-                    </span>
-                    .
+                    <HeadlineReveal reduceMotion={!!reduceMotion} />
                     {/* The caret an editor leaves at the end of the line it is
                         sitting on. It blinks on a step, not a fade — a fading
                         caret reads as a glow, and no editor has ever had one. */}

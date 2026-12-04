@@ -24,10 +24,11 @@ function levelOf(count: number) {
 
 // One square, and one row of the weekday gutter beside it. Kept together so the
 // gutter can never drift out of step with the grid it labels.
-// 16px squares only from xl up: a year is 53 columns, and at 19px a column the
-// grid needs 1,007px of panel — room a 1024-wide window does not have.
-const CELL = "h-2.5 w-2.5 sm:h-3 sm:w-3 xl:h-4 xl:w-4";
-const ROW = "h-2.5 sm:h-3 xl:h-4";
+// The near-full-width window has the room to draw the year large: 53 columns of
+// 24px cells is ~1.4k px, which the 1800px-capped panel carries comfortably, so
+// the calendar reads as the centrepiece it is rather than a small inset.
+const CELL = "h-2.5 w-2.5 sm:h-3 sm:w-3 xl:h-5 xl:w-5 2xl:h-6 2xl:w-6";
+const ROW = "h-2.5 sm:h-3 xl:h-5 2xl:h-6";
 /** Month row (12px) plus the grid's 3px gap — what the gutter has to clear. */
 const GUTTER_TOP = "pt-[15px]";
 
@@ -109,10 +110,10 @@ function Stat({ label, value }: { label: string; value: string }) {
         // that wraps to two lines no longer drags its number out of line with
         // the numbers beside it.
         <div className="flex h-full min-w-0 flex-col justify-between">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-400 xl:text-[11px] dark:text-zinc-500">
                 {label}
             </p>
-            <p className="mt-1 text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+            <p className="mt-1 text-sm font-semibold tabular-nums text-zinc-900 xl:text-lg dark:text-zinc-100">
                 {value}
             </p>
         </div>
@@ -204,7 +205,7 @@ export default function GithubAct({
                     caption="past year"
                 />
                 {summary.best && (
-                    <p className="mt-3 font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
+                    <p className="mt-3 font-mono text-[10px] text-zinc-400 xl:text-xs dark:text-zinc-500">
                         {summary.active} of {summary.total} days worked · busiest{" "}
                         {summary.best.contributionCount} on {shortDate(summary.best.date)} ·{" "}
                         {perDay.toFixed(1)} a day on average
@@ -227,7 +228,7 @@ export default function GithubAct({
                             {WEEKDAYS.map((day, i) => (
                                 <span
                                     key={i}
-                                    className={`${ROW} font-mono text-[9px] leading-none text-zinc-300 dark:text-zinc-600`}
+                                    className={`${ROW} flex items-center font-mono text-[9px] leading-none text-zinc-300 xl:text-[11px] dark:text-zinc-600`}
                                 >
                                     {day}
                                 </span>
@@ -242,7 +243,7 @@ export default function GithubAct({
                                             out of a 12px column, not stretching it. */}
                                         <span className="relative block h-3 w-full">
                                             {labels[w] && (
-                                                <span className="absolute left-0 top-0 whitespace-nowrap font-mono text-[9px] leading-none text-zinc-400 dark:text-zinc-500">
+                                                <span className="absolute left-0 top-0 whitespace-nowrap font-mono text-[9px] leading-none text-zinc-400 xl:text-[11px] dark:text-zinc-500">
                                                     {labels[w]}
                                                 </span>
                                             )}
@@ -269,10 +270,10 @@ export default function GithubAct({
                         </div>
                     </div>
 
-                    <div className="mt-2.5 flex items-center justify-end gap-1.5 font-mono text-[9px] text-zinc-400 dark:text-zinc-500">
+                    <div className="mt-2.5 flex items-center justify-end gap-1.5 font-mono text-[9px] text-zinc-400 xl:mt-4 xl:text-[11px] dark:text-zinc-500">
                         <span>Less</span>
                         {LEVELS.map((level, i) => (
-                            <i key={i} className={`h-2.5 w-2.5 rounded-[2px] ${level}`} />
+                            <i key={i} className={`h-2.5 w-2.5 rounded-[2px] xl:h-3.5 xl:w-3.5 ${level}`} />
                         ))}
                         <span>More</span>
                     </div>
