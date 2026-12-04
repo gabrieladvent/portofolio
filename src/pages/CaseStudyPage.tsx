@@ -42,7 +42,9 @@ function paragraphsOf(project: Project) {
  * richly documented or not — wear the same case-study shell.
  */
 function overviewParagraphsOf(project: Project) {
-    return project.overview ? [project.overview] : paragraphsOf(project);
+    return project.overview
+        ? project.overview.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+        : paragraphsOf(project);
 }
 
 function NotFound() {
